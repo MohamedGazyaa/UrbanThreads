@@ -6,8 +6,9 @@ const gameball = require('../lib/gameballClient');
 const MOCK_PASSWORD = 'admin';
 
 // POST /api/auth/login
-// Accepts any email with password "admin". Returns a JWT.
-router.post('/login', (req, res) => {
+// Looks up the email as a Gameball customerId via /details.
+// 404 = no account. Correct password = success with full customer details.
+router.post('/login', async (req, res) => {
   const { email, password } = req.body;
 
   if (!email || !password) {
@@ -17,14 +18,21 @@ router.post('/login', (req, res) => {
     return res.status(401).json({ error: 'Invalid credentials.' });
   }
 
-  const user = { id: email, email };
-  const token = jwt.sign(user, process.env.JWT_SECRET, { expiresIn: '7d' });
-  res.json({ token, user });
+  try {
+    const { data: details } = await gameball.get(`/customers/${encodeURIComponent(email)}/details`);
+    const user = buildUser(email, details);
+    const token = jwt.sign({ id: email, email }, process.env.JWT_SECRET, { expiresIn: '7d' });
+    return res.json({ token, user });
+  } catch (err) {
+    if (err.response?.status === 404) {
+      return res.status(404).json({ error: 'No account found with this email.' });
+    }
+    return res.status(err.response?.status ?? 500).json({ error: err.response?.data ?? err.message });
+  }
 });
 
 // POST /api/auth/register
-// Accepts any email + nickname with password "admin".
-// Creates the customer in Gameball and returns a JWT.
+// Creates the customer in Gameball, then fetches their full details and returns a JWT.
 router.post('/register', async (req, res) => {
   const { email, nickname, password } = req.body;
 
@@ -36,22 +44,36 @@ router.post('/register', async (req, res) => {
   }
 
   try {
-    const gbRes = await gameball.post('/customers', {
+    await gameball.post('/customers', {
       customerId: email,
-      customerAttributes: {
-        email,
-        displayName: nickname,
-      },
+      customerAttributes: { email, displayName: nickname },
     });
-    console.log('[Gameball /customers] status:', gbRes.status, 'body:', JSON.stringify(gbRes.data));
   } catch (err) {
-    console.error('[Gameball /customers] error:', err.response?.status, JSON.stringify(err.response?.data ?? err.message));
     return res.status(err.response?.status ?? 500).json({ error: err.response?.data ?? err.message });
   }
 
-  const user = { id: email, email, nickname };
-  const token = jwt.sign(user, process.env.JWT_SECRET, { expiresIn: '7d' });
-  res.status(201).json({ token, user });
+  try {
+    const { data: details } = await gameball.get(`/customers/${encodeURIComponent(email)}/details`);
+    const user = buildUser(email, details);
+    const token = jwt.sign({ id: email, email }, process.env.JWT_SECRET, { expiresIn: '7d' });
+    return res.status(201).json({ token, user });
+  } catch (err) {
+    return res.status(err.response?.status ?? 500).json({ error: err.response?.data ?? err.message });
+  }
 });
+
+function buildUser(email, details) {
+  const attr = details.customerAttributes ?? {};
+  return {
+    id: email,
+    email,
+    nickname: attr.displayName ?? null,
+    firstName: attr.firstName ?? null,
+    lastName: attr.lastName ?? null,
+    gender: attr.gender ?? null,
+    mobile: attr.mobile ?? null,
+    dateOfBirth: attr.dateOfBirth ?? null,
+  };
+}
 
 module.exports = router;

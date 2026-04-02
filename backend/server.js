@@ -4,10 +4,10 @@ const cors = require('cors');
 
 const authRouter = require('./routes/auth');
 const profileRouter = require('./routes/profile');
-const reviewsRouter = require('./routes/reviews');
 const loyaltyRouter = require('./routes/loyalty');
 const checkoutRouter = require('./routes/checkout');
 const ordersRouter = require('./routes/orders');
+const eventsRouter = require('./routes/events');
 
 const app = express();
 const PORT = process.env.PORT ?? 3001;
@@ -17,10 +17,10 @@ app.use(express.json());
 
 app.use('/api/auth', authRouter);
 app.use('/api/profile', profileRouter);
-app.use('/api/reviews', reviewsRouter);
 app.use('/api/loyalty', loyaltyRouter);
 app.use('/api/checkout', checkoutRouter);
 app.use('/api/orders', ordersRouter);
+app.use('/api/events', eventsRouter);
 
 app.listen(PORT, () => {
   console.log(`Backend running on http://localhost:${PORT}`);

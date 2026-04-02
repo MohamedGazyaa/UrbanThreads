@@ -21,6 +21,48 @@ function loadSession() {
   return token && user ? { token, user: JSON.parse(user) } : null;
 }
 
+export const writeReview = createAsyncThunk(
+  'auth/writeReview',
+  async ({ productId, productName, rating, description, hasImage }, { getState, rejectWithValue }) => {
+    const { token, user } = getState().auth;
+    const response = await fetch(`${API_URL}/api/events`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        customerId: user.id,
+        eventName: 'write_review',
+        eventData: { productId, productName, rating, description, hasImage },
+      }),
+    });
+    const data = await response.json();
+    if (!response.ok) return rejectWithValue(data.error);
+    return data;
+  }
+);
+
+export const updateProfile = createAsyncThunk(
+  'auth/updateProfile',
+  async (profileData, { getState, rejectWithValue }) => {
+    const { token, user } = getState().auth;
+    const response = await fetch(`${API_URL}/api/profile/complete`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ customerId: user.id, ...profileData }),
+    });
+    const data = await response.json();
+    if (!response.ok) return rejectWithValue(data.error);
+    const updatedUser = { ...user, ...profileData };
+    saveSession(token, updatedUser);
+    return updatedUser;
+  }
+);
+
 export const login = createAsyncThunk(
   'auth/login',
   async ({ email, password }, { rejectWithValue }) => {
@@ -96,6 +138,19 @@ const authSlice = createSlice({
         state.token = action.payload.token;
       })
       .addCase(register.rejected, (state, action) => {
+        state.status = 'failed';
+        state.error = action.payload;
+      })
+
+      .addCase(updateProfile.pending, (state) => {
+        state.status = 'loading';
+        state.error = null;
+      })
+      .addCase(updateProfile.fulfilled, (state, action) => {
+        state.status = 'succeeded';
+        state.user = action.payload;
+      })
+      .addCase(updateProfile.rejected, (state, action) => {
         state.status = 'failed';
         state.error = action.payload;
       });

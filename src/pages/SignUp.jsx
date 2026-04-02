@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { useDispatch, useSelector } from 'react-redux';
 import { register } from '../features/auth/authSlice';
+import { isProfileComplete } from '../App';
 import FeedbackModal from '../components/FeedbackModal';
 
 export default function SignUp() {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const { status } = useSelector((state) => state.auth);
 
   const [form, setForm] = useState({ email: '', nickname: '', password: '' });
@@ -35,8 +37,8 @@ export default function SignUp() {
       return;
     }
     try {
-      await dispatch(register(form)).unwrap();
-      setModal({ type: 'success', message: 'Account created successfully! Taking you home…' });
+      const result = await dispatch(register(form)).unwrap();
+      navigate(isProfileComplete(result.user) ? '/' : '/profile/complete');
     } catch (err) {
       const message = typeof err === 'string' ? err : (err?.message ?? JSON.stringify(err) ?? 'Something went wrong. Please try again.');
       setModal({ type: 'error', message });
