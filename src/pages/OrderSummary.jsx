@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { Link, useNavigate } from 'react-router'
 import { submitOrder } from '../features/order/orderSlice'
@@ -13,37 +13,6 @@ export default function OrderSummary() {
 
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
-  const [cashbackPreview, setCashbackPreview] = useState(null)
-
-  useEffect(() => {
-    if (!order) return
-
-    fetch(`${API_URL}/api/orders/cashback-preview`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({
-        customerId: order.customerId,
-        email: order.email,
-        mobile: order.mobile,
-        totalPaid: order.totalPaid,
-        totalPrice: order.totalPrice,
-        totalDiscount: order.totalDiscount,
-        totalShipping: 0,
-        lineItems: order.lineItems.map((item) => ({
-          productId: item.productId,
-          quantity: item.quantity,
-          price: item.price,
-          title: item.name,
-        })),
-      }),
-    })
-      .then((res) => res.json())
-      .then((data) => setCashbackPreview(data))
-      .catch(() => {})
-  }, [order?.orderId])
 
   if (!order) return (
     <main className="flex flex-col items-center justify-center min-h-[calc(100vh-72px)] gap-4">
@@ -104,11 +73,11 @@ export default function OrderSummary() {
           <span>${order.totalPaid.toFixed(2)}</span>
         </div>
 
-        {cashbackPreview && (
+        {order.pointsToEarn != null && (
           <div className="flex items-center justify-between text-sm mt-2 bg-gray-50 rounded-lg px-3 py-2">
             <span className="text-gray-600">Points you'll earn</span>
             <span className="font-semibold text-gray-900">
-              {cashbackPreview.totalPoints ?? '—'} pts
+              {order.pointsToEarn} pts
             </span>
           </div>
         )}

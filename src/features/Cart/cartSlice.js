@@ -1,5 +1,5 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit'
-import { placeOrder } from '../order/orderSlice'
+import { placeOrderThunk } from '../order/orderSlice'
 
 const API_URL = import.meta.env.VITE_API_URL
 
@@ -51,7 +51,7 @@ export const checkout = createAsyncThunk(
       pointsHoldReference = data.holdReference
     }
 
-    dispatch(placeOrder({ cart, auth, totalDiscount, pointsHoldReference }))
+    await dispatch(placeOrderThunk({ cart, auth, totalDiscount, pointsHoldReference }))
   }
 )
 

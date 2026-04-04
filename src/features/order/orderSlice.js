@@ -3,6 +3,60 @@ import { clearCart } from '../Cart/cartSlice'
 
 const API_URL = import.meta.env.VITE_API_URL
 
+export const placeOrderThunk = createAsyncThunk(
+  'order/place',
+  async ({ cart, auth, totalDiscount, pointsHoldReference }) => {
+    const { user, token } = auth
+    const totalPrice = cart.items.reduce((sum, item) => sum + item.price * item.quantity, 0)
+    const totalPaid = Math.max(0, totalPrice - totalDiscount)
+
+    let pointsToEarn = null
+    try {
+      const res = await fetch(`${API_URL}/api/orders/cashback-preview`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          customerId: user.id,
+          email: user.email,
+          mobile: user.mobile ?? null,
+          totalPaid,
+          totalPrice,
+          totalDiscount,
+        }),
+      })
+      if (res.ok) {
+        const data = await res.json()
+        pointsToEarn = data.totalPoints ?? null
+      }
+    } catch {
+      // non-critical, proceed without it
+    }
+
+    const order = {
+      orderId: crypto.randomUUID(),
+      orderDate: new Date().toISOString(),
+      customerId: user.id,
+      email: user.email,
+      mobile: user.mobile ?? null,
+      totalPrice,
+      totalDiscount,
+      totalPaid,
+      pointsToEarn,
+      lineItems: cart.items.map((item) => ({
+        productId: item.id,
+        name: item.title,
+        quantity: item.quantity,
+        price: item.price,
+      })),
+      redemption: {
+        pointsHoldReference: pointsHoldReference ?? null,
+      },
+    }
+
+    return order
+  }
+)
+
 export const submitOrder = createAsyncThunk(
   'order/submit',
   async (_, { getState, dispatch, rejectWithValue }) => {
@@ -58,49 +112,23 @@ function saveOrders(state) {
   }
 }
 
-function buildOrder(cart, auth, { totalDiscount, pointsHoldReference }) {
-  const { user } = auth
-  const totalPrice = cart.items.reduce((sum, item) => sum + item.price * item.quantity, 0)
-  const totalPaid = Math.max(0, totalPrice - totalDiscount)
-
-  return {
-    orderId: crypto.randomUUID(),
-    orderDate: new Date().toISOString(),
-    customerId: user.id,
-    email: user.email,
-    mobile: user.mobile ?? null,
-    totalPrice,
-    totalDiscount,
-    totalPaid,
-    lineItems: cart.items.map((item) => ({
-      productId: item.id,
-      name: item.title,
-      quantity: item.quantity,
-      price: item.price,
-    })),
-    redemption: {
-      pointsHoldReference: pointsHoldReference ?? null,
-    },
-  }
-}
-
 const orderSlice = createSlice({
   name: 'order',
   initialState: loadOrders(),
   reducers: {
-    placeOrder(state, action) {
-      const { cart, auth, totalDiscount, pointsHoldReference } = action.payload
-      const order = buildOrder(cart, auth, { totalDiscount, pointsHoldReference })
-      state.current = order
-      state.history.push(order)
-      saveOrders({ current: state.current, history: state.history })
-    },
     clearCurrentOrder(state) {
       state.current = null
       saveOrders({ current: null, history: state.history })
     },
   },
+  extraReducers: (builder) => {
+    builder.addCase(placeOrderThunk.fulfilled, (state, action) => {
+      state.current = action.payload
+      state.history.push(action.payload)
+      saveOrders({ current: state.current, history: state.history })
+    })
+  },
 })
 
-export const { placeOrder, clearCurrentOrder } = orderSlice.actions
+export const { clearCurrentOrder } = orderSlice.actions
 export default orderSlice.reducer
