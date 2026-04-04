@@ -2,18 +2,33 @@ const express = require('express');
 const router = express.Router();
 const gameball = require('../lib/gameballClient');
 
-// Get full loyalty profile for a customer (points balance, tier, coupons, etc.)
-router.get('/:customerId', async (req, res) => {
+// Get points balance for a customer
+router.get('/:customerId/balance', async (req, res) => {
   try {
     const { customerId } = req.params;
-    const [detailsRes, couponsRes] = await Promise.all([
-      gameball.get(`/customers/${customerId}/details`),
-      gameball.get(`/customers/${customerId}/coupons`),
-    ]);
-    res.json({
-      details: detailsRes.data,
-      coupons: couponsRes.data,
-    });
+    const balanceRes = await gameball.get(`/customers/${customerId}/balance`);
+    res.json(balanceRes.data);
+  } catch (err) {
+    res.status(err.response?.status ?? 500).json({ error: err.response?.data ?? err.message });
+  }
+});
+
+// Get tier progress for a customer
+router.get('/:customerId/tier-progress', async (req, res) => {
+  try {
+    const { customerId } = req.params;
+    const tierRes = await gameball.get(`/customers/${customerId}/tier-progress`);
+    res.json(tierRes.data);
+  } catch (err) {
+    res.status(err.response?.status ?? 500).json({ error: err.response?.data ?? err.message });
+  }
+});
+
+// Get tiers configuration
+router.get('/configurations/tiers', async (_req, res) => {
+  try {
+    const tiersRes = await gameball.get('/configurations/tiers');
+    res.json(tiersRes.data);
   } catch (err) {
     res.status(err.response?.status ?? 500).json({ error: err.response?.data ?? err.message });
   }

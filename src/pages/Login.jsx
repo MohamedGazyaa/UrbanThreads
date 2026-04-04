@@ -37,7 +37,7 @@ export default function Login() {
     }
     try {
       const result = await dispatch(login(form)).unwrap();
-      navigate(isProfileComplete(result.user) ? '/' : '/profile/complete');
+      navigate(isProfileComplete(result.user) ? '/' : '/profile/complete', { state: { fromAuth: true } });
     } catch (err) {
       const message = typeof err === 'string' ? err : (err?.message ?? JSON.stringify(err) ?? 'Something went wrong. Please try again.');
       setModal({ type: 'error', message });
@@ -117,3 +117,4 @@ export default function Login() {
     </>
   );
 }
+

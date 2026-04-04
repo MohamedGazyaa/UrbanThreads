@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useLocation } from 'react-router';
 import { useDispatch, useSelector } from 'react-redux';
 import { updateProfile } from '../features/auth/authSlice';
 import FeedbackModal from '../components/FeedbackModal';
@@ -21,7 +21,9 @@ function toDateInputValue(value) {
 export default function ProfileCompletion() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const { state: locationState } = useLocation();
   const { user, status } = useSelector((state) => state.auth);
+  const showSkip = locationState?.fromAuth === true;
 
   const [form, setForm] = useState({
     displayName: user?.nickname ?? '',
@@ -99,13 +101,15 @@ export default function ProfileCompletion() {
             </button>
           </form>
 
-          <button
-            type="button"
-            onClick={() => navigate('/')}
-            className="mt-3 w-full text-sm text-gray-400 hover:text-gray-600 transition-colors"
-          >
-            Skip for now
-          </button>
+          {showSkip && (
+            <button
+              type="button"
+              onClick={() => navigate('/')}
+              className="mt-3 w-full text-sm text-gray-400 hover:text-gray-600 transition-colors"
+            >
+              Skip for now
+            </button>
+          )}
         </div>
       </div>
     </>
@@ -128,3 +132,5 @@ function Field({ label, name, type = 'text', value, onChange, placeholder }) {
     </div>
   );
 }
+
+

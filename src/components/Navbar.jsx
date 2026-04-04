@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Link, NavLink } from 'react-router';
-import { useSelector } from 'react-redux';
+import { useSelector, useDispatch } from 'react-redux';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faBars, faXmark, faCartShopping } from '@fortawesome/free-solid-svg-icons';
+import { faBars, faXmark, faCartShopping, faCircleUser, faAngleDown } from '@fortawesome/free-solid-svg-icons';
+import { logout } from '../features/auth/authSlice';
 import UrbanThreadsLogo from '../assets/UrbanThreadsLogo.svg';
 
 const navLinkClass = ({ isActive }) =>
@@ -12,6 +13,8 @@ const navLinkClass = ({ isActive }) =>
 
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const dispatch = useDispatch();
   const user = useSelector((state) => state.auth.user);
   const cartCount = useSelector((state) =>
     state.cart.items.reduce((sum, item) => sum + item.quantity, 0)
@@ -47,12 +50,39 @@ export default function Navbar() {
           {/* Desktop right side */}
           <div className="hidden lg:flex items-center gap-4">
             {user && (
-              <span className="text-sm text-gray-600">
-                Hello,{' '}
-                <span className="font-medium text-gray-900">
-                  {user.nickname ?? user.email}
-                </span>
-              </span>
+              <div
+                className="relative"
+                onMouseEnter={() => setDropdownOpen(true)}
+                onMouseLeave={() => setDropdownOpen(false)}
+              >
+                <button className="flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900 transition-colors">
+                  <FontAwesomeIcon icon={faCircleUser} className="text-xl text-gray-700" />
+                  <span>
+                    Hello,{' '}
+                    <span className="font-medium text-gray-900">{user.nickname ?? user.email}</span>
+                  </span>
+                  <FontAwesomeIcon icon={faAngleDown} className="text-xs text-gray-500" />
+                </button>
+                {dropdownOpen && (
+                  <div className="absolute right-0 top-full pt-1 w-40">
+                    <div className="bg-white border border-gray-200 rounded-lg shadow-lg py-1">
+                      <Link
+                        to="/profile"
+                        onClick={() => setDropdownOpen(false)}
+                        className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+                      >
+                        Profile
+                      </Link>
+                      <button
+                        onClick={() => dispatch(logout())}
+                        className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+                      >
+                        Logout
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
             )}
             <NavLink
               to="/cart"
@@ -137,6 +167,18 @@ export default function Navbar() {
             Products
           </NavLink>
           <NavLink
+            to="/profile"
+            className={({ isActive }) =>
+              `py-2 text-sm font-medium transition-colors ${isActive ? 'text-gray-900' : 'text-gray-500 hover:text-gray-900'}`
+            }
+            onClick={() => setMenuOpen(false)}
+          >
+            <span className="flex items-center gap-2">
+              <FontAwesomeIcon icon={faCircleUser} />
+              Profile
+            </span>
+          </NavLink>
+          <NavLink
             to="/cart"
             aria-label={`Cart, ${cartCount} item${cartCount !== 1 ? 's' : ''}`}
             className={({ isActive }) =>
@@ -161,3 +203,5 @@ export default function Navbar() {
     </>
   );
 }
+
+

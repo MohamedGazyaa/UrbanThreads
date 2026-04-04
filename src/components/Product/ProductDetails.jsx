@@ -6,14 +6,18 @@ import { faPlus, faMinus, faCartShopping } from '@fortawesome/free-solid-svg-ico
 import { addToCart } from '../../features/Cart/cartSlice'
 import ProductReviews from './ProductReviews'
 import CreateProductReview from './CreateProductReview'
+import FeedbackModal from '../FeedbackModal'
 
 function ProductDetails({ product }) {
   const dispatch = useDispatch()
   const [quantity, setQuantity] = useState(1)
+  const [modal, setModal] = useState(null)
 
   const { id, image, title, description, category, price } = product
 
   return (
+    <>
+      <FeedbackModal type={modal?.type} message={modal?.message} onClose={() => setModal(null)} />
     <main
       className="relative flex flex-col items-center min-h-[calc(100vh-72px)] px-8 py-12"
       aria-label={`Product details for ${title}`}
@@ -75,6 +79,7 @@ function ProductDetails({ product }) {
             <button
               onClick={() => {
                 for (let i = 0; i < quantity; i++) dispatch(addToCart(product))
+                setModal({ type: 'success', message: `${title} added to cart!` })
               }}
               aria-label={`Add ${quantity} ${title} to cart`}
               className="flex items-center gap-2 px-5 py-2.5 bg-gray-900 text-white text-sm rounded-lg hover:bg-gray-700 transition-colors self-center"
@@ -91,6 +96,7 @@ function ProductDetails({ product }) {
         </section>
       </div>
     </main>
+    </>
   )
 }
 
