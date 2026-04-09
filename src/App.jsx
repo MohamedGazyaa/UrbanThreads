@@ -1,4 +1,5 @@
 import { Routes, Route, Navigate, useLocation } from 'react-router';
+import { useEffect } from 'react';
 import { useSelector } from 'react-redux';
 import Navbar from './components/Navbar';
 import Login from './pages/Login';
@@ -35,6 +36,10 @@ function App() {
   const { pathname } = useLocation();
   const user = useSelector((state) => state.auth.user);
   const showNavbar = user && !AUTH_ROUTES.includes(pathname);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
 
   return (
     <>

@@ -25,14 +25,14 @@ function ProductCard({ product }) {
         <Link
           to={`/product/${id}`}
           aria-label={`View details for ${title}`}
-          className="border-2 border-white text-white rounded-2xl px-5 py-2 text-sm font-medium hover:border-gray-900 hover:text-gray-900 transition-colors flex items-center gap-2"
+          className="border-2 border-gray-900 text-white rounded-2xl px-5 py-2 text-sm font-medium hover:border-white transition-colors flex items-center gap-2"
         >
           View Details <FontAwesomeIcon icon={faChevronRight} />
         </Link>
         <button
           onClick={handleAddToCart}
           aria-label={`Add ${title} to cart`}
-          className="border-2 border-white text-white rounded-2xl px-5 py-2 text-sm font-medium hover:border-gray-900 hover:text-gray-900 transition-colors"
+          className="border-2 border-gray-900 text-white rounded-2xl px-5 py-2 text-sm font-medium hover:border-white transition-colors"
         >
           Add to Cart
         </button>
